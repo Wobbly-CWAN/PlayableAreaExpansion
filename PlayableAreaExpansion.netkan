@@ -3,8 +3,9 @@ name: Playable Area Expansion
 abstract: Moves the island's border far out, so planes stop exploding on it by accident. A higher ceiling and walls out over the open sea.
 author: Wobbly-CWAN
 license: LGPL-3.0
-# Tested on 1.2.0.0 only; older builds come later.
-game_version: '1.2'
+# Not 0.9.x: there the force field is baked into the scene and stays at the old edge.
+game_version_min: '1.0'
+game_version_max: '1.2'
 tags:
   - plugin
 resources:

@@ -65,11 +65,11 @@ namespace PlayableAreaExpansion
         }
 
         // The ships past the edge (Vehicle_ContainerShip_01, _04 and Vehicle_TankerShip_03 in the Docks scene).
-        // In 1.2 they are MeshRenderer + LODGroup only. Their meshes aren't readable, so a MeshCollider can't be
+        // In 1.0 to 1.2 they are MeshRenderer + LODGroup only. Their meshes aren't readable, so a MeshCollider can't be
         // built from them, but the same scene has collision-ready twins (the HLODCombine copies' MeshColliders) with
         // the same mesh names and sizes. Fallback: a box around the mesh.
-        // In 0.9.6.5 each has a MeshCollider of its own, but two of them are switched off. Those get a copy that is
-        // on and in no physics-culling list, so nothing switches it off again.
+        // In 0.9.6.5 (not supported) each has a MeshCollider of its own, which physics culling switches off; those
+        // are taken out of the culling lists, and a switched-off one gets a copy that is on.
         internal static void FitShips(Scene docks)
         {
             var roots = docks.GetRootGameObjects();

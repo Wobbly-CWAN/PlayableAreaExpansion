@@ -6,4 +6,4 @@
 - Keeps the border's colliders switched on. The game switches them on only near the old edge, which would have let planes through the moved walls.
 - Past the island's edge (1500 m): a seabed at the visible sand's height (y -19), colliders on the three ships out there, and no more vehicles freezing in mid-air or despawning.
 - Settings in `BepInEx/config/cwan.playableareaexpansion.cfg`: `Enabled`, `CeilingHeight`, `WallDistance`.
-- Tested on game 1.2.0.0, Crossplay build, single player.
+- For game 1.0 to 1.2. Tested on 1.0.0.3, 1.1.0.0 and 1.2.0.0 (the Steam and Crossplay builds) in single player, by an automated in-game test. Not for 0.9.x, where the force field can't be moved.

@@ -12,7 +12,7 @@ namespace PlayableAreaExpansion
     // Applies when the island loads; change the config and reload the world to apply new values.
     [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
     [BepInDependency("cwan.moddingtoolkit")]
-    [TestedGameVersions("1.2.0.0")]
+    [TestedGameVersions("1.0.0.3", "1.1.0.0", "1.2.0.0")]
     public class Plugin : ToolkitMod
     {
         internal static ManualLogSource L;
