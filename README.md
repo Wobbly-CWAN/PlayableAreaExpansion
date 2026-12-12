@@ -35,7 +35,7 @@ The settings are in `BepInEx/config/cwan.playableareaexpansion.cfg`, written the
 
 ## Limits
 
-- For game 1.0 to 1.2. Tested on 1.0.0.3, 1.1.0.0 and 1.2.0.0, both the Steam and the Crossplay builds, in single player, by an automated in-game test.
+- For game 1.0 to 1.2. Tested in single player by an automated in-game test on 1.0.0.3 (it has only the Steam build), and on 1.1.0.0 and 1.2.0.0 (both the Steam and the Crossplay builds).
 - Not for 0.9.x. There the striped force field is baked into the scene, so it would stay at the old edge while the real wall moves out.
 - Only the main island changes. Space, the arcade worlds and the other maps keep their own borders.
 - Multiplayer isn't tested yet. Everyone in the game should have the mod. The host decides when something crashes, so the host's border counts: a player with the mod in a vanilla host's game sees the new border, but the old one still blows up their plane. A friend without the mod still sees the old force field, and their camera may stop at the old wall.
