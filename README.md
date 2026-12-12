@@ -1,55 +1,55 @@
-# Wobbly Life mod template
+# Playable Area Expansion
 
-Starting point for a Wobbly Life mod (BepInEx 5) that depends on [ModdingToolkit](https://github.com/Wobbly-CWAN/ModdingToolkit) and installs through CWAN. Click **Use this template** on GitHub to get your own copy.
+A Wobbly Life mod that moves the island's border far out, so planes stop exploding on it by accident.
 
-## Rename it
+In the vanilla game the island sits in an invisible box: the ceiling is at 495 m and the walls are about 1.5 km from the centre. Fly a plane into either hard enough and it explodes. This mod moves the box:
 
-1. Rename the folder `ExampleMod/`, the `ExampleMod.csproj` file and the `ExampleMod.netkan` file to your mod's name.
-2. In the csproj, set `AssemblyName`, `RootNamespace`, `Product` and `BepInExPluginGuid` (use something like `yourname.yourmod`). The DLL file name must equal the assembly name, or BepInEx will not load the mod.
-3. In `Plugin.cs`, fix the namespace. `[BepInPlugin]`, `[BepInDependency("cwan.moddingtoolkit")]` and `[TestedGameVersions]` must sit on the concrete class that derives `ToolkitMod`, not on a base class.
-4. In `.github/workflows/build.yml`, set `project:` and `mod-id:` to your names. `mod-id` must equal the assembly name.
-5. In the `.netkan`, set `identifier`, `name`, `abstract`, the `$kref` (your GitHub owner and repo), the license, and `find` (your mod-id).
-6. Put your own name in `LICENSE`, or swap in any license you like (see below). Keep the `.netkan` `license` field in step with it.
+- the ceiling up to 1500 m
+- the four walls out to 3000 m from the centre, over the open sea
+
+The border itself still works the vanilla way, just farther out. A hard hit explodes a plane or helicopter, a shallow one slides along, and the striped force field is drawn where the new border is.
+
+Past the island's old edge, the game was never meant to be played, so the mod also:
+
+- adds a seabed at the height of the sand you can see out there (without it, anything that sinks falls through the world)
+- gives the three big ships out there solid hulls
+- stops vehicles out there from freezing in mid-air or vanishing
+
+The sea itself already works out there: boats float and you can swim.
+
+## Install
+
+Install it with [CWAN](https://github.com/Wobbly-CWAN/CWAN), the Wobbly Life mod manager. It brings BepInEx and [ModdingToolkit](https://github.com/Wobbly-CWAN/ModdingToolkit) along.
+
+By hand: install BepInEx 5 and ModdingToolkit, then unzip the release so you get `BepInEx/plugins/PlayableAreaExpansion/PlayableAreaExpansion.dll`.
+
+## Settings
+
+The settings are in `BepInEx/config/cwan.playableareaexpansion.cfg`, written the first time the game starts with the mod. They apply the next time the island loads.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `General` / `Enabled` | `true` | Off leaves the border as in the vanilla game. |
+| `Border` / `CeilingHeight` | `1500` | Height of the ceiling in metres. Vanilla: 495. Up to 5000. |
+| `Border` / `WallDistance` | `3000` | Distance of the walls from the island's centre in metres. Vanilla: 1495. Up to 12000. |
+
+## Limits
+
+- Tested on game version 1.2.0.0, Crossplay build, in single player. The Steam build has the same code for everything the mod touches.
+- Only the main island changes. Space, the arcade worlds and the other maps keep their own borders.
+- Multiplayer isn't tested yet. Everyone in the game should have the mod. The host decides when something crashes, so the host's border counts: a player with the mod in a vanilla host's game sees the new border, but the old one still blows up their plane. A friend without the mod still sees the old force field, and their camera may stop at the old wall.
+- The in-game map doesn't show anything past about 2000 m.
 
 ## Build
 
-Needs the .NET SDK (8 or newer works; the project targets net472 through reference assemblies, so Windows and Linux both build it).
-
 ```
-dotnet build ExampleMod/ExampleMod.csproj -c Release
+dotnet build PlayableAreaExpansion/PlayableAreaExpansion.csproj -c Release
 ```
 
-The output is `ExampleMod/bin/Release/net472/ExampleMod.dll`. No game files are needed: the toolkit package brings BepInEx and the Unity modules, and you can patch game code by name with `AccessTools` (see the comment in `Plugin.cs`).
+It compiles against the `WobblyLife.GameLibs` package. To use your own game install instead, add `-p:WobblyLifeDir="<game folder>"`, and `-p:DeployToGame=true` to copy the build into it.
 
-### Compile against the game's types
-
-Pick one, both are described in `ExampleMod.csproj`:
-
-- `WobblyLife.GameLibs` NuGet package: flip the two `Condition="false"` blocks to `true`.
-- A local install, publicized at build time:
-  ```
-  dotnet build ExampleMod/ExampleMod.csproj -c Release -p:WobblyLifeDir="C:\Program Files (x86)\Steam\steamapps\common\Wobbly Life"
-  ```
-  Add `-p:DeployToGame=true` to also copy the build into `BepInEx/plugins/ExampleMod/` of that install. It never deploys unless you pass it.
-
-## Test in game
-
-Install BepInEx 5 and ModdingToolkit (through CWAN, or by hand), copy `ExampleMod.dll` into `BepInEx/plugins/ExampleMod/`, start the game and read `BepInEx/LogOutput.log`. The toolkit prints a banner listing the game version and every ToolkitMod it found.
-
-## Release
-
-Push a tag like `v0.1.0`. The workflow in `.github/workflows/build.yml` calls the org build, takes the version from the tag, and publishes a GitHub release with `ExampleMod-0.1.0.zip` (containing `ExampleMod/ExampleMod.dll`). Plain pushes and PRs only build.
-
-## Submit to CWAN
-
-Open a pull request to [Wobbly-CWAN/CWAN-NetKAN](https://github.com/Wobbly-CWAN/CWAN-NetKAN) that adds your `.netkan` under `NetKAN/`. The bot then picks up your releases automatically.
-
-## This repo's own CI
-
-`template-ci.yml` only runs in the template repository. It builds the sample against the toolkit's current `main` and asserts that no GameLibs package gets restored. Generated repos only get `build.yml`.
+Releases are built by CI: pushing a tag like `v1.0.0` publishes `PlayableAreaExpansion-1.0.0.zip`.
 
 ## License
 
-The template is [0BSD](LICENSE): do whatever you want with it, no attribution needed. Your mod can use any license. If you change it, update the `license` field in your `.netkan` too (CWAN accepts SPDX-style names such as `MIT`, `0BSD`, `LGPL-3.0`, `GPL-3.0`).
-
-ModdingToolkit itself is LGPL-3.0. Referencing it from a mod with a different license is fine, because mods link to the toolkit's DLL rather than copying its code.
+[LGPL-3.0](LICENSE).

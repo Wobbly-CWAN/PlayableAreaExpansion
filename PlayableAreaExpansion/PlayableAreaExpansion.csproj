@@ -4,12 +4,13 @@
     <TargetFramework>net472</TargetFramework>
     <LangVersion>latest</LangVersion>
     <!-- The DLL file name must equal the assembly name (BepInEx Chainloader constraint). -->
-    <AssemblyName>ExampleMod</AssemblyName>
-    <RootNamespace>ExampleMod</RootNamespace>
-    <Product>ExampleMod</Product>
-    <Version>0.1.0</Version>
-    <!-- Used by BepInEx.PluginInfoProps to generate MyPluginInfo. Change when you rename. -->
-    <BepInExPluginGuid>yourname.examplemod</BepInExPluginGuid>
+    <AssemblyName>PlayableAreaExpansion</AssemblyName>
+    <RootNamespace>PlayableAreaExpansion</RootNamespace>
+    <Product>PlayableAreaExpansion</Product>
+    <Version>1.0.0</Version>
+    <!-- Used by BepInEx.PluginInfoProps to generate MyPluginInfo. -->
+    <BepInExPluginGuid>cwan.playableareaexpansion</BepInExPluginGuid>
+    <BepInExPluginName>Playable Area Expansion</BepInExPluginName>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);1591</NoWarn>
   </PropertyGroup>
@@ -22,28 +23,22 @@
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
 
-  <!--
-    ===== Optional: compile against the game's own types =====
-    Not needed for the example. Without game references you can still patch by name (see Plugin.cs).
-    Enable ONE of the blocks below by changing Condition="false" to Condition="true".
-  -->
-
-  <!-- (a) WobblyLife.GameLibs NuGet package (stripped, publicized game assemblies). Compile-time only. -->
-  <ItemGroup Condition="false">
+  <!-- Game types. By default the WobblyLife.GameLibs package (stripped, publicized, compile-time only). -->
+  <ItemGroup Condition="'$(WobblyLifeDir)' == ''">
     <PackageReference Include="WobblyLife.GameLibs" Version="1.2.0" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
   </ItemGroup>
-  <!-- The package also bundles mscorlib/System.*/UnityEngine*, so reference only what you need. -->
-  <ItemGroup Condition="false">
+  <ItemGroup Condition="'$(WobblyLifeDir)' == ''">
     <Reference Include="Game" HintPath="$(PkgWobblyLife_GameLibs)/lib/Game.dll" Private="false" />
-    <Reference Include="Assembly-CSharp" HintPath="$(PkgWobblyLife_GameLibs)/lib/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="Utils" HintPath="$(PkgWobblyLife_GameLibs)/lib/Utils.dll" Private="false" />
+    <Reference Include="HawkNetworking" HintPath="$(PkgWobblyLife_GameLibs)/lib/HawkNetworking.dll" Private="false" />
   </ItemGroup>
 
-  <!-- (b) A local install, publicized at build time. Pass -p:WobblyLifeDir="C:\path\to\Wobbly Life"
-       (this block switches on by itself when WobblyLifeDir is set). -->
+  <!-- Or a local install, publicized at build time: -p:WobblyLifeDir="C:\path\to\Wobbly Life". -->
   <ItemGroup Condition="'$(WobblyLifeDir)' != ''">
     <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" PrivateAssets="all" ExcludeAssets="runtime" />
     <Reference Include="Game" HintPath="$(WobblyLifeDir)/Wobbly Life_Data/Managed/Game.dll" Private="false" Publicize="true" />
-    <Reference Include="Assembly-CSharp" HintPath="$(WobblyLifeDir)/Wobbly Life_Data/Managed/Assembly-CSharp.dll" Private="false" Publicize="true" />
+    <Reference Include="Utils" HintPath="$(WobblyLifeDir)/Wobbly Life_Data/Managed/Utils.dll" Private="false" Publicize="true" />
+    <Reference Include="HawkNetworking" HintPath="$(WobblyLifeDir)/Wobbly Life_Data/Managed/HawkNetworking.dll" Private="false" Publicize="true" />
   </ItemGroup>
 
   <!-- Opt-in copy into the game: needs BOTH -p:WobblyLifeDir=... and -p:DeployToGame=true. -->
