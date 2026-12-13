@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- Needs ModdingToolkit 0.4.0 or later. The toolkit now applies the mod's two patches all or nothing, and the mod reads that instead of checking the patched method names itself. Nothing should change in game: retested in single player by the automated in-game test.
+
 ## 1.1.0
 
 - Per world: the mod is off in every world until you switch it on in pause > Mods > This world. Two checkboxes (raise the ceiling, push the walls out) and the two sizes as steps, saved with the world. Apply asks you to confirm.

@@ -1,6 +1,5 @@
 using System;
 using System.Globalization;
-using System.Linq;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using BepInEx;
@@ -14,7 +13,7 @@ namespace PlayableAreaExpansion
     // Off in every world until switched on in pause > Mods > This world. A bigger area applies at once; a smaller one
     // the next time the island loads, so nobody is left outside a wall that moved in.
     [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
-    [BepInDependency("cwan.moddingtoolkit", "0.3.0")]
+    [BepInDependency("cwan.moddingtoolkit", "0.4.0")]
     [TestedGameVersions("1.0.0.3", "1.1.0.0", "1.2.0.0")]
     public class Plugin : ToolkitMod
     {
@@ -71,11 +70,10 @@ namespace PlayableAreaExpansion
 
         protected override void OnModLoaded()
         {
-            // HarmonyX stops at the first patch whose target is missing. Moved walls without both patches would
-            // freeze or despawn vehicles past the old edge, so after a game update that renames them, do nothing.
-            var patched = Harmony?.GetPatchedMethods().Select(m => m.DeclaringType?.Name + "." + m.Name).ToList();
-            _patched = patched != null && patched.Contains("WorldDynamicObject.OnCurrentChunkUnloaded") && patched.Contains("WorldDynamicObject.UpdateDestroyWhenOutOfChunk");
-            if (!_patched) L.LogError("This game version changed code the mod needs; the border stays vanilla. Patched: " + (patched == null ? "none" : string.Join(", ", patched)));
+            // The toolkit applies the patches all or nothing. Moved walls without both would freeze or despawn vehicles
+            // past the old edge, so after a game update that breaks one, do nothing.
+            _patched = PatchesActive;
+            if (!_patched) L.LogError("This game version changed code the mod needs; the border stays vanilla.");
         }
 
         protected override void OnSceneLoaded(Scene scene, LoadSceneMode mode)
