@@ -4,8 +4,11 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+    # Images and docs don't need a build; tag pushes ignore path filters, so releases still build.
+    paths-ignore: ['icon.*', 'screenshots/**', '*.md']
   pull_request:
     branches: [main]
+    paths-ignore: ['icon.*', 'screenshots/**', '*.md']
 
 permissions:
   contents: write

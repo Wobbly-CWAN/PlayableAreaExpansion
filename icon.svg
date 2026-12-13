@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Playable Area Expansion: an island whose border is pushed outward. Original artwork, Wobbly-CWAN. -->
+  <defs>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#38BDF8"/>
+      <stop offset="1" stop-color="#0284C7"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="48" fill="url(#sea)" stroke="#0B2545" stroke-width="10"/>
+  <!-- dashed play-area border -->
+  <rect x="58" y="58" width="140" height="140" rx="26" fill="none" stroke="#FFFFFF" stroke-width="7"
+        stroke-dasharray="18 12" stroke-linecap="round" opacity="0.9"/>
+  <!-- island: sand, then grass, then a palm tree -->
+  <ellipse cx="128" cy="146" rx="62" ry="38" fill="#F6D58E" stroke="#0B2545" stroke-width="9"/>
+  <ellipse cx="128" cy="140" rx="44" ry="24" fill="#4ADE80" stroke="#0B2545" stroke-width="7"/>
+  <path d="M126 140 C122 120 124 102 132 86" fill="none" stroke="#0B2545" stroke-width="11" stroke-linecap="round"/>
+  <path d="M132 86 C114 74 96 80 88 94 C106 88 120 90 132 86 Z M132 86 C150 72 168 78 176 92 C158 86 144 88 132 86 Z M132 86 C128 68 140 58 154 56 C146 68 140 76 132 86 Z M132 86 C122 70 108 66 98 70 C112 74 122 78 132 86 Z"
+        fill="#22C55E" stroke="#0B2545" stroke-width="6" stroke-linejoin="round"/>
+  <!-- outward arrows, one per side -->
+  <g fill="#FFD23F" stroke="#0B2545" stroke-width="7" stroke-linejoin="round">
+    <path d="M128 14 L152 40 L138 40 L138 52 L118 52 L118 40 L104 40 Z"/>
+    <path d="M128 242 L152 216 L138 216 L138 204 L118 204 L118 216 L104 216 Z"/>
+    <path d="M14 128 L40 104 L40 118 L52 118 L52 138 L40 138 L40 152 Z"/>
+    <path d="M242 128 L216 104 L216 118 L204 118 L204 138 L216 138 L216 152 Z"/>
+  </g>
+</svg>
