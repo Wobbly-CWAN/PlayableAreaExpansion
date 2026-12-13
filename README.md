@@ -1,5 +1,7 @@
 # Playable Area Expansion
 
+<img src="icon.png" align="right" width="128" alt="Playable Area Expansion icon">
+
 A Wobbly Life mod that moves the island's border far out, so planes stop exploding on it by accident.
 
 In the vanilla game the island sits in an invisible box: the ceiling is at 495 m and the walls are about 1.5 km from the centre. Fly a plane into either hard enough and it explodes. This mod moves the box, separately for each world you switch it on in:
@@ -16,6 +18,14 @@ Past the island's old edge, the game was never meant to be played, so the mod al
 - stops vehicles out there from freezing in mid-air or vanishing
 
 The sea itself already works out there: boats float and you can swim.
+
+## Screenshots
+
+<a href="screenshots/01-above-the-island.jpg"><img src="screenshots/01-above-the-island.jpg" width="270" alt="Above the island" title="Above the island"></a>
+<a href="screenshots/02-out-to-sea.jpg"><img src="screenshots/02-out-to-sea.jpg" width="270" alt="Out to sea" title="Out to sea"></a>
+<a href="screenshots/03-the-new-wall.jpg"><img src="screenshots/03-the-new-wall.jpg" width="270" alt="The new wall" title="The new wall"></a>
+<a href="screenshots/04-far-out-west.jpg"><img src="screenshots/04-far-out-west.jpg" width="270" alt="Far out west" title="Far out west"></a>
+<a href="screenshots/05-ships-past-the-old-edge.jpg"><img src="screenshots/05-ships-past-the-old-edge.jpg" width="270" alt="Ships past the old edge" title="Ships past the old edge"></a>
 
 ## Install
 
