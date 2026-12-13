@@ -14,32 +14,58 @@ namespace PlayableAreaExpansion
     {
         private static readonly string[] Walls = { "Left", "Right", "Back", "Forward" };
 
-        internal static void Apply(Scene scene, float ceiling, float walls)
+        private static GameObject _root;
+        private static Dictionary<string, BoxCollider> _box;
+        private static bool _unculled;
+
+        internal static void Reset()
         {
+            _root = null;
+            _box = null;
+            _unculled = false;
+        }
+
+        // Finds the border when the island loads, and takes it out of physics culling. That has to happen from
+        // sceneLoaded, before this world's settings are known, so it happens in every world: the border stays where
+        // it is and is simply solid everywhere, which changes nothing anyone can reach.
+        internal static void Prepare(Scene scene)
+        {
+            Reset();
             var root = scene.GetRootGameObjects().FirstOrDefault(r => r.name == "WorldBounds");
-            if (root == null) { Plugin.L.LogWarning("No WorldBounds in the island scene; nothing changed."); return; }
+            if (root == null) { Plugin.L.LogWarning("No WorldBounds in the island scene; the border can't be moved."); return; }
 
             var box = new Dictionary<string, BoxCollider>();
             foreach (var name in Walls.Concat(new[] { "Top", "Bottom" }))
             {
                 var t = root.transform.Find(name);
                 var b = t ? t.GetComponent<BoxCollider>() : null;
-                if (b == null) { Plugin.L.LogWarning($"WorldBounds/{name} not found; nothing changed."); return; }
-                if (b.transform.rotation != Quaternion.identity) { Plugin.L.LogWarning($"WorldBounds/{name} is rotated; nothing changed."); return; }
+                if (b == null) { Plugin.L.LogWarning($"WorldBounds/{name} not found; the border can't be moved."); return; }
+                if (b.transform.rotation != Quaternion.identity) { Plugin.L.LogWarning($"WorldBounds/{name} is rotated; the border can't be moved."); return; }
                 box[name] = b;
             }
-
-            bool raise = ceiling > Plugin.VanillaCeiling, push = walls > Plugin.VanillaWalls;
-            if (!raise && !push) { Plugin.L.LogInfo("Ceiling and walls at vanilla values; nothing changed."); return; }
-
+            _root = root;
+            _box = box;
             // Without this, moved walls would be switched off whenever the old edge's chunks aren't loaded. Inside the
             // vanilla walls some chunk is always loaded, so a raised ceiling alone still works if it fails.
-            if (!Unculled(scene, box.Values))
+            _unculled = Unculled(scene, box.Values);
+        }
+
+        internal static float Ceiling => _box != null ? WMin(_box["Top"], 1) : Plugin.VanillaCeiling;
+        internal static float WallDistance => _box != null ? WMin(_box["Right"], 0) : Plugin.VanillaWalls;
+
+        // Moves the border out to the given ceiling and walls. It only grows: a value at or inside the current border
+        // is left for the next load, so nobody is left outside a wall that moved in.
+        internal static void Grow(Scene scene, float ceiling, float walls)
+        {
+            if (_box == null) return;
+            var box = _box;
+            bool raise = ceiling > Ceiling + 0.5f, push = walls > WallDistance + 0.5f;
+            if (push && !_unculled)
             {
-                if (push) Plugin.L.LogError("Could not take the border out of physics culling; the walls stay where they are.");
+                Plugin.L.LogError("Could not take the border out of physics culling; the walls stay where they are.");
                 push = false;
-                if (!raise) return;
             }
+            if (!raise && !push) return;
 
             if (raise)
             {
@@ -56,7 +82,7 @@ namespace PlayableAreaExpansion
                 Move(box["Forward"], 2, walls - WMin(box["Forward"], 2)); SetWorld(box["Forward"], 0, -reach, reach);
                 foreach (var name in new[] { "Top", "Bottom" }) { SetWorld(box[name], 0, -reach, reach); SetWorld(box[name], 2, -reach, reach); }
             }
-            FitMesh(root, box);
+            FitMesh(_root, box);
             Physics.SyncTransforms();
             Plugin.L.LogInfo($"Border moved: ceiling at y {WMin(box["Top"], 1):F0}, walls at ±{WMin(box["Right"], 0):F0} (x) and ±{WMin(box["Forward"], 2):F0} (z).");
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0
+
+- Per world: the mod is off in every world until you switch it on in pause > Mods > This world. Two checkboxes (raise the ceiling, push the walls out) and the two sizes as steps, saved with the world. Apply asks you to confirm.
+- A bigger area applies at once. A smaller one applies the next time the world loads.
+- Players who join with the mod get the host's values (not tested yet).
+- The global settings in `cwan.playableareaexpansion.cfg` are gone. Worlds that had the bigger area with 1.0 are vanilla until you switch it on there.
+- Needs ModdingToolkit 0.3.0 or later.
+- Tested in single player by the automated in-game test on 1.0.0.3 (Steam build) and on 1.1.0.0 and 1.2.0.0 (Steam and Crossplay builds), with ModdingToolkit 0.3.0. The pause-menu page itself was not checked on screen.
+
 ## 1.0.0
 
 - Raises the ceiling to 1500 m (vanilla 495) and moves the walls out to 3000 m from the island's centre (vanilla 1495). The border keeps the vanilla rules: a hard hit explodes planes and helicopters. The force field is refitted to the new border.

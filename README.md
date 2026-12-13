@@ -2,10 +2,10 @@
 
 A Wobbly Life mod that moves the island's border far out, so planes stop exploding on it by accident.
 
-In the vanilla game the island sits in an invisible box: the ceiling is at 495 m and the walls are about 1.5 km from the centre. Fly a plane into either hard enough and it explodes. This mod moves the box:
+In the vanilla game the island sits in an invisible box: the ceiling is at 495 m and the walls are about 1.5 km from the centre. Fly a plane into either hard enough and it explodes. This mod moves the box, separately for each world you switch it on in:
 
-- the ceiling up to 1500 m
-- the four walls out to 3000 m from the centre, over the open sea
+- the ceiling up, to 1500 m by default
+- the four walls out over the open sea, to 3000 m from the centre by default
 
 The border itself still works the vanilla way, just farther out. A hard hit explodes a plane or helicopter, a shallow one slides along, and the striped force field is drawn where the new border is.
 
@@ -21,17 +21,20 @@ The sea itself already works out there: boats float and you can swim.
 
 Install it with [CWAN](https://github.com/Wobbly-CWAN/CWAN), the Wobbly Life mod manager. It brings BepInEx and [ModdingToolkit](https://github.com/Wobbly-CWAN/ModdingToolkit) along.
 
-By hand: install BepInEx 5 and ModdingToolkit, then unzip the release so you get `BepInEx/plugins/PlayableAreaExpansion/PlayableAreaExpansion.dll`.
+By hand: install BepInEx 5 and ModdingToolkit 0.3.0 or later, then unzip the release so you get `BepInEx/plugins/PlayableAreaExpansion/PlayableAreaExpansion.dll`.
 
 ## Settings
 
-The settings are in `BepInEx/config/cwan.playableareaexpansion.cfg`, written the first time the game starts with the mod. They apply the next time the island loads.
+Each world has its own settings, and the mod is off in every world until you switch it on there. In the world, open pause > Mods > This world (player 1 on the host's PC):
 
-| Setting | Default | What it does |
+| Setting | Default | Choices |
 |---|---|---|
-| `General` / `Enabled` | `true` | Off leaves the border as in the vanilla game. |
-| `Border` / `CeilingHeight` | `1500` | Height of the ceiling in metres. Vanilla: 495. Up to 5000. |
-| `Border` / `WallDistance` | `3000` | Distance of the walls from the island's centre in metres. Vanilla: 1495. Up to 12000. |
+| Raise the ceiling | off | |
+| Ceiling height | 1500 m | 1000, 1500, 2000, 3000, 5000 m (vanilla: 495) |
+| Push the walls out | off | |
+| Wall distance from the centre | 3000 m | 2000, 3000, 4000, 6000, 12000 m (vanilla: 1495) |
+
+Apply asks you to confirm before it changes the area, so a stray press on a controller doesn't. A bigger area applies at once. A smaller one, or switching a part off, applies the next time the world loads, so nobody is left outside a wall that moved in. The values are saved with the world. Players who join with the mod should get the host's values from ModdingToolkit; that isn't tested yet.
 
 ## Limits
 

@@ -21,17 +21,24 @@ namespace PlayableAreaExpansion
 
         internal static bool Active;
         private static WorldManager _world;
+        private static GameObject _seabed;
 
         internal static void Reset()
         {
             Active = false;
             _world = null;
+            _seabed = null;
         }
 
+        // Called again each time the walls grow; the seabed is re-laid to the new reach. Fitting the ships again is
+        // harmless: the colliders added the first time count as their own, so nothing more is added.
         internal static void Enable(Scene island, float reach)
         {
-            _world = UnityEngine.Object.FindObjectOfType<WorldManager>();
-            if (_world == null) { Plugin.L.LogWarning("No WorldManager on the island; vehicles past the edge will freeze or vanish."); }
+            if (_world == null)
+            {
+                _world = UnityEngine.Object.FindObjectOfType<WorldManager>();
+                if (_world == null) { Plugin.L.LogWarning("No WorldManager on the island; vehicles past the edge will freeze or vanish."); }
+            }
             Active = _world != null;
             LaySeabed(island, reach);
             // The Docks scene normally loads after the island; in case it was first, fit its ships now.
@@ -53,7 +60,8 @@ namespace PlayableAreaExpansion
             int layer = LayerMask.NameToLayer("Terrain");
             // It must stop ragdolls and vehicles; the game's own floor at y -400 is on Default.
             if (layer < 0 || Physics.GetIgnoreLayerCollision(layer, 9) || Physics.GetIgnoreLayerCollision(layer, 15)) layer = 0;
-            var go = new GameObject("PlayableAreaExpansion_Seabed") { layer = layer };
+            if (_seabed != null) UnityEngine.Object.Destroy(_seabed);
+            var go = _seabed = new GameObject("PlayableAreaExpansion_Seabed") { layer = layer };
             SceneManager.MoveGameObjectToScene(go, island);
             float y = SeabedTop - SeabedThickness / 2f, width = reach - GridEdge, mid = (reach + GridEdge) / 2f;
             void Box(Vector3 center, Vector3 size) { var b = go.AddComponent<BoxCollider>(); b.center = center; b.size = size; }
