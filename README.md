@@ -44,14 +44,14 @@ Each world has its own settings, and the mod is off in every world until you swi
 | Push the walls out | off | |
 | Wall distance from the centre | 3000 m | 2000, 3000, 4000, 6000, 12000 m (vanilla: 1495) |
 
-Apply asks you to confirm before it changes the area, so a stray press on a controller doesn't. A bigger area applies at once. A smaller one, or switching a part off, applies the next time the world loads, so nobody is left outside a wall that moved in. The values are saved with the world. Players who join with the mod should get the host's values from ModdingToolkit; that isn't tested yet.
+Apply asks you to confirm before it changes the area, so a stray press on a controller doesn't. A bigger area applies at once. A smaller one, or switching a part off, applies the next time the world loads, so nobody is left outside a wall that moved in. The values are saved with the world. Players who join with the mod get the host's live border automatically, even if the host lowered the setting without reloading.
 
 ## Limits
 
 - For game 1.0 to 1.2. Tested in single player by an automated in-game test on 1.0.0.3 (it has only the Steam build), and on 1.1.0.0 and 1.2.0.0 (both the Steam and the Crossplay builds).
 - Not for 0.9.x. There the striped force field is baked into the scene, so it would stay at the old edge while the real wall moves out.
 - Only the main island changes. Space, the arcade worlds and the other maps keep their own borders.
-- Multiplayer isn't tested yet. Everyone in the game should have the mod. The host decides when something crashes, so the host's border counts: a player with the mod in a vanilla host's game sees the new border, but the old one still blows up their plane. A friend without the mod still sees the old force field, and their camera may stop at the old wall.
+- **Multiplayer (tested on two PCs):** Everyone in the game should have the mod. When all connected players have Playable Area Expansion 1.1.2+, the host automatically widens the game's network position range past the vanilla ±2000 m clamp and syncs its live border to late joiners. If a friend joins without the mod (or with an older version), the host keeps vanilla ±2000 m position compression so their game stays compatible, though they still see the old force field and positions past ±2000 m clamp on their screen. In a vanilla host's game, the host's border counts.
 - The in-game map doesn't show anything past about 2000 m.
 
 ## Build

@@ -1,8 +1,13 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using BepInEx;
+using HarmonyLib;
 using ModdingToolkit;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -22,6 +27,7 @@ namespace PlayableAreaExpansion
         // Vanilla: the ceiling's underside is at y 495 and the walls' inner faces at ±1495.
         internal const float VanillaCeiling = 495f, VanillaWalls = 1495f;
         private const int MaxCeiling = 5000, MaxWalls = 12000;
+        private const float VanillaCrusherRange = 2000f, ExpandedCrusherRange = 12500f;
 
         // Steps, not sliders: the game's slider runs while the stick is held sideways, so a drifting thumb moves it far.
         private static readonly int[] CeilingSteps = { 1000, 1500, 2000, 3000, 5000 };
@@ -32,6 +38,11 @@ namespace PlayableAreaExpansion
         private WorldSetting<int> _height, _distance;
         private bool _patched;
         private Scene _island;
+        private ModChannel _channel;
+        private readonly HashSet<uint> _channelPeers = new HashSet<uint>();
+        private float _crusherRange = VanillaCrusherRange;
+        private float _syncedCeiling, _syncedWalls;
+        private bool _hasSyncedBorder;
 
         private void Awake()
         {
@@ -53,6 +64,30 @@ namespace PlayableAreaExpansion
             _push.Changed += _ => Refresh();
             _height.Changed += _ => Refresh();
             _distance.Changed += _ => Refresh();
+
+            _channel = Net.Channel(this, "border");
+            if (_channel != null)
+            {
+                _channel.Received += OnBorderMessage;
+                _channel.PeerJoined += peer =>
+                {
+                    if (peer != null) _channelPeers.Add(peer.ConnectionId);
+                    if (Net.IsAuthority) SyncHostBorder();
+                };
+            }
+            Net.PeerReady += _ => { if (Net.IsAuthority) SyncHostBorder(); };
+            Net.PeerLeft += peer =>
+            {
+                if (peer != null) _channelPeers.Remove(peer.ConnectionId);
+                if (Net.IsAuthority) SyncHostBorder();
+            };
+            GameInstance.onAssignedPlayerCharacter += _ => { if (Net.IsAuthority) SyncHostBorder(); };
+            Net.SessionChanged += () =>
+            {
+                _channelPeers.Clear();
+                _hasSyncedBorder = false;
+                SetCrusherRange(VanillaCrusherRange);
+            };
 
             // Pause > Mods > This world, for player 1 on the host.
             ModSettings.AddWorldPage(this, MyPluginInfo.PLUGIN_NAME, page =>
@@ -86,6 +121,7 @@ namespace PlayableAreaExpansion
                     _island = default;
                     Border.Reset();
                     PastTheGrid.Reset();
+                    if (Net.IsAuthority) SetCrusherRange(VanillaCrusherRange);
                 }
                 if (!_patched) return;
 
@@ -109,17 +145,86 @@ namespace PlayableAreaExpansion
         {
             try
             {
-                if (!_patched || !_island.IsValid() || !_island.isLoaded || !_world.IsLoaded) return;
+                if (!_patched || !_island.IsValid() || !_island.isLoaded) return;
+                if (!Net.IsAuthority && _hasSyncedBorder)
+                    Border.Grow(_island, _syncedCeiling, _syncedWalls);
+                if (!_world.IsLoaded) return;
                 float ceiling = _raise.Value ? Mathf.Clamp(_height.Value, VanillaCeiling, MaxCeiling) : VanillaCeiling;
                 float walls = _push.Value ? Mathf.Clamp(_distance.Value, VanillaWalls, MaxWalls) : VanillaWalls;
                 Border.Grow(_island, ceiling, walls);
                 if (ceiling < Border.Ceiling - 0.5f || walls < Border.WallDistance - 0.5f)
                     L.LogInfo($"This world's settings want a smaller area (ceiling {ceiling:F0}, walls {walls:F0}); that applies the next time the island loads.");
+                if (Net.IsAuthority) SyncHostBorder();
             }
             catch (Exception e)
             {
                 L.LogError("Could not apply this world's settings: " + e);
             }
+        }
+
+        private void SyncHostBorder()
+        {
+            if (!_patched || !Net.IsAuthority || !_island.IsValid() || !_island.isLoaded) return;
+            bool needWide = Border.WallDistance > VanillaCrusherRange || Border.Ceiling > VanillaCrusherRange;
+            var remotePlayers = Net.Players.Where(p => !p.IsLocal).ToList();
+            bool allReady = remotePlayers.Count > 0 && remotePlayers.All(p => _channelPeers.Contains(p.ConnectionId));
+            SetCrusherRange(needWide && allReady ? ExpandedCrusherRange : VanillaCrusherRange);
+            if (_channel == null || _channelPeers.Count == 0) return;
+            using (var ms = new MemoryStream(13))
+            using (var bw = new BinaryWriter(ms))
+            {
+                bw.Write((byte)1);
+                bw.Write(Border.Ceiling);
+                bw.Write(Border.WallDistance);
+                bw.Write(_crusherRange);
+                _channel.SendToClients(ms.ToArray());
+            }
+        }
+
+        private void OnBorderMessage(ModPeer from, byte[] data)
+        {
+            if (!_patched || Net.IsAuthority || from == null || !from.IsHost || data == null || data.Length < 13) return;
+            try
+            {
+                using (var br = new BinaryReader(new MemoryStream(data)))
+                {
+                    if (br.ReadByte() != 1) return;
+                    _syncedCeiling = Mathf.Clamp(br.ReadSingle(), VanillaCeiling, MaxCeiling);
+                    _syncedWalls = Mathf.Clamp(br.ReadSingle(), VanillaWalls, MaxWalls);
+                    float crusher = Mathf.Clamp(br.ReadSingle(), VanillaCrusherRange, ExpandedCrusherRange);
+                    _hasSyncedBorder = true;
+                    SetCrusherRange(crusher);
+                    if (_island.IsValid() && _island.isLoaded)
+                        Border.Grow(_island, _syncedCeiling, _syncedWalls);
+                }
+            }
+            catch (Exception e) { L.LogError("Applying host's live border failed: " + e); }
+        }
+
+        private void SetCrusherRange(float range)
+        {
+            if (Mathf.Approximately(_crusherRange, range)) return;
+            try
+            {
+                var nc = AccessTools.TypeByName("NetworkCrusher");
+                if (nc == null) return;
+                foreach (var name in new[] { "xPosCrusher", "yPosCrusher", "zPosCrusher" })
+                {
+                    var f = nc.GetField(name, BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+                    var crusher = f?.GetValue(null);
+                    if (crusher == null) continue;
+                    var setRange = crusher.GetType().GetMethod("SetRange", new[] { typeof(float), typeof(float) });
+                    if (setRange != null) setRange.Invoke(crusher, new object[] { -range, range });
+                    else
+                    {
+                        crusher.GetType().GetProperty("Min")?.SetValue(crusher, -range);
+                        crusher.GetType().GetProperty("Max")?.SetValue(crusher, range);
+                    }
+                }
+                _crusherRange = range;
+                L.LogInfo($"Network position crusher range set to ±{range:F0} m.");
+            }
+            catch (Exception e) { L.LogError("Updating NetworkCrusher range failed: " + e); }
         }
     }
 }
