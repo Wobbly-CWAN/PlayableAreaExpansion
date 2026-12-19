@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 (not released yet)
+
+- Needs ModdingToolkit 0.5.0 or later. Nothing changes in game on Steam.
+- Also builds for PC Game Pass (BepInEx 6, IL2CPP), from the same source. Not released for Game Pass yet.
+
 ## 1.1.1
 
 - Needs ModdingToolkit 0.4.0 or later. The toolkit now applies the mod's two patches all or nothing, and the mod reads that instead of checking the patched method names itself. Nothing should change in game: retested in single player by the automated in-game test.

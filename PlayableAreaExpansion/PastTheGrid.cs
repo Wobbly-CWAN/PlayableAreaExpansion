@@ -150,10 +150,6 @@ namespace PlayableAreaExpansion
         private static bool Prefix(WorldDynamicObject __instance) => !PastTheGrid.Skip(__instance);
     }
 
-    // Past the grid, an empty vehicle or prop would be despawned after 0.2 s.
-    [HarmonyPatch(typeof(WorldDynamicObject), "UpdateDestroyWhenOutOfChunk")]
-    internal static class NoDespawnPastTheGrid
-    {
-        private static bool Prefix(WorldDynamicObject __instance) => !PastTheGrid.Skip(__instance);
-    }
+    // Past the grid, an empty vehicle or prop would be despawned after 0.2 s: NoDespawnPastTheGrid, one per edition
+    // (Mono/ and Il2Cpp/), because the Game Pass build has the method that does it compiled into its caller.
 }

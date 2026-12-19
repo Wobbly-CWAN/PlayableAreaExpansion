@@ -1,29 +1,25 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <!-- In-game diagnostic for Playable Area Expansion. Never released. -->
+<Project Sdk="WobblyCWAN.Sdk/0.2.0">
+  <!-- In-game self-test for Playable Area Expansion, on the testing kit, for both editions like the mod. Never released.
+       Build: dotnet build PAESelfTest -c Release -p:KitDir=<ModdingToolkit/src/ModdingToolkit.Testing/bin/Release>
+       Run: ModdingToolkit/tools/selftest/run PAESelfTest/bin/Release/<net472|net6.0>/PAESelfTest.dll ... -->
   <PropertyGroup>
-    <TargetFramework>net472</TargetFramework>
-    <LangVersion>latest</LangVersion>
     <AssemblyName>PAESelfTest</AssemblyName>
     <RootNamespace>PAESelfTest</RootNamespace>
     <Product>PAESelfTest</Product>
     <Version>0.0.1</Version>
     <BepInExPluginGuid>cwan.paeselftest</BepInExPluginGuid>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <!-- Game files to compile against (read only): pass -p:WobblyLifeDir=<a game copy with Wobbly Life_EOS_Data>. -->
-    <GameManaged>$(WobblyLifeDir)/Wobbly Life_EOS_Data/Managed</GameManaged>
+    <ToolkitVersion>0.5.0</ToolkitVersion>
+    <!-- The kit's build for this edition: <KitDir>/net472 (Steam) or <KitDir>/net6.0 (Game Pass). -->
+    <KitDll Condition="'$(KitDir)' != ''">$(KitDir)/$(TargetFramework)/ModdingToolkit.Testing.dll</KitDll>
   </PropertyGroup>
 
-  <Target Name="NeedGameDir" BeforeTargets="ResolveAssemblyReferences" Condition="'$(WobblyLifeDir)' == ''">
-    <Error Text="Pass -p:WobblyLifeDir=&lt;game copy&gt; (a game copy with Wobbly Life_EOS_Data)." />
+  <Target Name="NeedKit" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(KitDir)' == ''" Text="Pass -p:KitDir=&lt;ModdingToolkit/src/ModdingToolkit.Testing/bin/Release&gt;." />
+    <Error Condition="'$(KitDir)' != '' And !Exists('$(KitDll)')" Text="No test kit for $(TargetFramework) at $(KitDll): build ModdingToolkit/src/ModdingToolkit.Testing in Release." />
   </Target>
 
   <ItemGroup>
-    <PackageReference Include="WobblyCWAN.ModdingToolkit" Version="0.1.*" />
-    <PackageReference Include="BepInEx.PluginInfoProps" Version="2.1.0" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
-    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" PrivateAssets="all" ExcludeAssets="runtime" />
-    <Reference Include="Game" HintPath="$(GameManaged)/Game.dll" Private="false" Publicize="true" />
-    <Reference Include="Utils" HintPath="$(GameManaged)/Utils.dll" Private="false" Publicize="true" />
-    <Reference Include="HawkNetworking" HintPath="$(GameManaged)/HawkNetworking.dll" Private="false" Publicize="true" />
+    <Reference Include="ModdingToolkit.Testing" HintPath="$(KitDll)" Private="false" />
+    <GameReference Include="Game;Utils;HawkNetworking" />
   </ItemGroup>
 </Project>

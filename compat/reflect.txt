@@ -1,4 +1,6 @@
 # Assembly|Type|kind|name|params (FullName, comma-separated; empty = none; * = any)|source file:line (ignored by RefCheck)
-Game|WorldDynamicObject|method|OnCurrentChunkUnloaded|UnityEngine.Vector2Int|PlayableAreaExpansion/PastTheGrid.cs:147
-Game|WorldDynamicObject|method|UpdateDestroyWhenOutOfChunk||PlayableAreaExpansion/PastTheGrid.cs:154
-Game|PhysicsCullingScene|field|bakedChunks||PlayableAreaExpansion/Culling.cs:17
+# Patched by name (Harmony attributes). The Game Pass build patches WorldDynamicObject.UpdateChunkPosition in place of
+# UpdateDestroyWhenOutOfChunk (Il2Cpp/NoDespawn.Il2Cpp.cs); RefCheck checks Steam builds only. The culling lists and the
+# network position crushers are plain C# now, so RefCheck reads them from the IL.
+Game|WorldDynamicObject|method|OnCurrentChunkUnloaded|UnityEngine.Vector2Int|PlayableAreaExpansion/PastTheGrid.cs
+Game|WorldDynamicObject|method|UpdateDestroyWhenOutOfChunk||PlayableAreaExpansion/Mono/NoDespawn.Mono.cs

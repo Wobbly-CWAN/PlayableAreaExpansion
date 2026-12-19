@@ -31,7 +31,7 @@ The sea itself already works out there: boats float and you can swim.
 
 Install it with [CWAN](https://github.com/Wobbly-CWAN/CWAN), the Wobbly Life mod manager. It brings BepInEx and [ModdingToolkit](https://github.com/Wobbly-CWAN/ModdingToolkit) along.
 
-By hand: install BepInEx 5 and ModdingToolkit 0.4.0 or later, then unzip the release so you get `BepInEx/plugins/PlayableAreaExpansion/PlayableAreaExpansion.dll`.
+By hand: install BepInEx 5 and ModdingToolkit 0.5.0 or later, then unzip the release so you get `BepInEx/plugins/PlayableAreaExpansion/PlayableAreaExpansion.dll`.
 
 ## Settings
 
@@ -60,7 +60,7 @@ Apply asks you to confirm before it changes the area, so a stray press on a cont
 dotnet build PlayableAreaExpansion/PlayableAreaExpansion.csproj -c Release
 ```
 
-It compiles against the `WobblyLife.GameLibs` package. To use your own game install instead, add `-p:WobblyLifeDir="<game folder>"`, and `-p:DeployToGame=true` to copy the build into it.
+It builds with [WobblyCWAN.Sdk](https://github.com/Wobbly-CWAN/WobblyCWAN.Sdk) for Steam (`bin/Release/net472/`) and PC Game Pass (`bin/Release/net6.0/`), against the `WobblyLife.GameLibs` and `WobblyLife.Interop` packages. To use your own game install instead, add `-p:WobblyLifeDir="<game folder>"`, and `-p:DeployToGame=true` to copy the Steam build into it.
 
 Releases are built by CI: pushing a tag like `v1.0.0` publishes `PlayableAreaExpansion-1.0.0.zip`.
 

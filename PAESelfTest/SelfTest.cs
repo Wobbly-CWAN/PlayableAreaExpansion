@@ -1,100 +1,47 @@
-// PAESelfTest: throwaway in-game check of Playable Area Expansion, for a release without a human play test.
-// From the main menu it loads a save slot by itself (solo, offline), checks the mod's changes with physics
-// queries and a teleported player and vehicle, logs one PASS/FAIL line per check, then quits. Never released.
+// PAESelfTest: in-game check of Playable Area Expansion on the testing kit (ModdingToolkit.Testing), for both editions.
+// From the main menu it loads a save slot by itself (solo, offline; on Game Pass after the Xbox sign-in), checks the mod's
+// changes with physics queries and a teleported player and vehicle, logs one PASS/FAIL line per check, then quits.
+// Run it with ModdingToolkit/tools/selftest/run. Never released.
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
 using ModdingToolkit;
+using ModdingToolkit.Testing;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace PAESelfTest
 {
     [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
-    [BepInDependency("cwan.moddingtoolkit")]
-    [BepInDependency("cwan.playableareaexpansion")]
-    public class SelfTest : ToolkitMod
+    [BepInDependency(ModdingToolkitPlugin.PluginGuid, MyPluginInfo.TOOLKIT_MIN)]
+    [BepInDependency(PaeGuid)]
+    public class SelfTest : SelfTestPlugin
     {
-        internal static ManualLogSource L;
-        private ConfigEntry<int> _slot;
-        private ConfigEntry<bool> _quit;
-        private bool _started, _island, _docks, _menu;
-        private int _pass, _fail;
+        private const string PaeGuid = "cwan.playableareaexpansion";
+        internal static ManualLogSource TestLog => L;
 
-        private void Awake()
+        // The island settles 20 s before the checks, as before the kit.
+        protected override float SettleSeconds => 20f;
+
+        // The mod's own (managed) types, by name: it isn't referenced, so a build of the mod with other internals still loads.
+        private static object Pae => PluginInstance(PaeGuid);
+        private static Type PaeType(string name) => Pae?.GetType().Assembly.GetType(name);
+
+        // Live checks in the world, then back to the main menu and into the same world: the path players take, with the
+        // settings already saved, then the checks of the grown border.
+        protected override IEnumerator WorldChecks()
         {
-            L = Log;
-            _slot = BindConfig("Test", "SaveSlot", 5, "Save slot to load.");
-            _quit = BindConfig("Test", "QuitWhenDone", true, "Quit the game after the checks.");
-        }
-
-        protected override void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-        {
-            if (scene.name == "MainMenu") { _menu = true; if (!_started) { _started = true; StartCoroutine(Run()); } }
-            if (scene.name == "WobblyIsland") _island = true;
-            if (scene.name == "WobblyIsland_Docks") _docks = true;
-        }
-
-        private IEnumerator Run()
-        {
-            yield return new WaitForSecondsRealtime(3f);
-            float t0 = Time.realtimeSinceStartup;
-            while (SaveGameManager.Instance == null || SaveGameManager.Instance.GetSaveInfoData() == null)
-            {
-                if (Time.realtimeSinceStartup - t0 > 60f) { Check("save info loads", false); Finish(); yield break; }
-                yield return null;
-            }
-            L.LogInfo($"[selftest] loading save slot {_slot.Value}");
-            SaveGameManager.Instance.SetActiveSlot(slot => UnitySingleton<GameInstance>.Instance.Play(false, LoadScene.WobblyIsland, WobblyNetworkFilter.Game), _slot.Value);
-            t0 = Time.realtimeSinceStartup;
-            while (!(_island && _docks))
-            {
-                if (Time.realtimeSinceStartup - t0 > 180f) { Check("island loads", false); Finish(); yield break; }
-                yield return null;
-            }
-            L.LogInfo("[selftest] island loaded, waiting for chunks and the player");
-            yield return new WaitForSecondsRealtime(20f);
-            yield return Steps(LiveChecks(), "live checks");
-
-            // Back to the main menu and into the same world: the path players take, with the settings already saved.
-            L.LogInfo("[selftest] back to the main menu, then the same world again");
-            _island = _docks = _menu = false;
-            WobblyNetworkManager.Instance?.Disconnect();
-            UnitySingleton<GameInstance>.Instance.Load(LoadScene.MainMenu);
-            t0 = Time.realtimeSinceStartup;
-            while (!_menu)
-            {
-                if (Time.realtimeSinceStartup - t0 > 120f) { Check("main menu loads again", false); Finish(); yield break; }
-                yield return null;
-            }
-            yield return new WaitForSecondsRealtime(3f);
-            SaveGameManager.Instance.SetActiveSlot(slot => UnitySingleton<GameInstance>.Instance.Play(false, LoadScene.WobblyIsland, WobblyNetworkFilter.Game), _slot.Value);
-            t0 = Time.realtimeSinceStartup;
-            while (!(_island && _docks))
-            {
-                if (Time.realtimeSinceStartup - t0 > 180f) { Check("island loads again", false); Finish(); yield break; }
-                yield return null;
-            }
-            L.LogInfo("[selftest] island loaded again, waiting for chunks and the player");
-            yield return new WaitForSecondsRealtime(20f);
-            yield return Steps(Checks(), "checks");
-            Finish();
-        }
-
-        // Runs a check sequence, turning an exception into a failed check instead of a stopped test.
-        private IEnumerator Steps(IEnumerator checks, string what)
-        {
-            while (true)
-            {
-                bool more;
-                try { more = checks.MoveNext(); } catch (Exception e) { Check(what + " run without exceptions", false, e.ToString()); yield break; }
-                if (!more) yield break;
-                yield return checks.Current;
-            }
+            yield return Guard("live checks", LiveChecks());
+            Info("back to the main menu, then the same world again");
+            var again = new Outcome();
+            yield return ReloadWorld(again);
+            if (!again.Ok) yield break;
+            yield return Guard("checks", Checks());
         }
 
         private IEnumerator LiveChecks()
@@ -110,8 +57,8 @@ namespace PAESelfTest
                     object mine = null;
                     foreach (var e in (IEnumerable)AccessTools.Method(sf, "ThisWorldEntries").Invoke(null, null))
                     {
-                        var owner = AccessTools.Field(e.GetType(), "Owner").GetValue(e) as BaseUnityPlugin;
-                        if (owner != null && owner.Info.Metadata.GUID == "cwan.playableareaexpansion") mine = e;
+                        var owner = AccessTools.Field(e.GetType(), "Owner").GetValue(e);
+                        if (owner != null && ReferenceEquals(owner, Pae)) mine = e;
                     }
                     if (mine == null) rows = "no This world page registered";
                     else
@@ -139,10 +86,10 @@ namespace PAESelfTest
             Check("This world page: 2 notes, 2 checkboxes, 2 step lists on the right settings", pageOk, rows);
 
             // Off in a world until turned on; turning on grows the border at once; turning off waits for the next load.
-            var mod = BepInEx.Bootstrap.Chainloader.PluginInfos["cwan.playableareaexpansion"].Instance;
+            var mod = Pae;
             object F(string name) => AccessTools.Field(mod.GetType(), name).GetValue(mod);
             var world = F("_world");
-            var borderType = AccessTools.TypeByName("PlayableAreaExpansion.Border");
+            var borderType = PaeType("PlayableAreaExpansion.Border");
             float Ceil() => (float)AccessTools.Property(borderType, "Ceiling").GetValue(null, null);
             float Wall() => (float)AccessTools.Property(borderType, "WallDistance").GetValue(null, null);
             void Set(string name, bool v) { var ws = F(name); AccessTools.Property(ws.GetType(), "Value").SetValue(ws, v, null); }
@@ -167,13 +114,14 @@ namespace PAESelfTest
         private IEnumerator Checks()
         {
             // After a reload: this world's saved settings (both on, from LiveChecks) grow the border with no test writes.
-            var bt = AccessTools.TypeByName("PlayableAreaExpansion.Border");
+            var bt = PaeType("PlayableAreaExpansion.Border");
             float c0 = (float)AccessTools.Property(bt, "Ceiling").GetValue(null, null), w0 = (float)AccessTools.Property(bt, "WallDistance").GetValue(null, null);
             Check("after a reload, the saved settings grow the border", Mathf.Abs(c0 - 1500f) < 1f && Mathf.Abs(w0 - 3000f) < 1f, $"ceiling {c0:F0}, walls {w0:F0}");
 
 
             var patched = Harmony.GetAllPatchedMethods().Where(m => Harmony.GetPatchInfo(m).Owners.Any(o => o.IndexOf("playableareaexpansion", StringComparison.OrdinalIgnoreCase) >= 0)).Select(m => m.DeclaringType.Name + "." + m.Name).ToList();
-            Check("2 methods patched by the mod", patched.Count == 2, string.Join(", ", patched));
+            var expected = Edition.PatchedByMod;
+            Check("2 methods patched by the mod", patched.Count == 2 && expected.All(patched.Contains), string.Join(", ", patched) + " (expected " + string.Join(", ", expected) + ")");
 
             var island = SceneManager.GetSceneByName("WobblyIsland");
             var wb = island.GetRootGameObjects().FirstOrDefault(r => r.name == "WorldBounds");
@@ -191,8 +139,8 @@ namespace PAESelfTest
             foreach (var n in new[] { "Left", "Right", "Forward", "Back", "Top", "Bottom" }) Check($"{n} collider on (player in the middle)", B(n).enabled);
             var borderSet = new[] { "Left", "Right", "Forward", "Back", "Top", "Bottom" }.Select(n => (Collider)B(n)).ToList();
             int inLists = island.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<PhysicsCullingScene>(true))
-                .SelectMany(pcs => pcs.bakedChunks ?? new PhysicsCullingSceneChunkData[0])
-                .Sum(c => c?.bakedColliders?.Count(x => borderSet.Contains(x)) ?? 0);
+                .SelectMany(pcs => (IEnumerable<PhysicsCullingSceneChunkData>)pcs.bakedChunks ?? Enumerable.Empty<PhysicsCullingSceneChunkData>())
+                .Sum(c => ((IEnumerable<Collider>)c?.bakedColliders)?.Count(x => borderSet.Contains(x)) ?? 0);
             Check("border out of the physics-culling lists", inLists == 0, $"{inLists} entries left");
 
             var baked = wb.transform.Find("Mesh").GetComponent<MeshRenderer>();
@@ -268,7 +216,7 @@ namespace PAESelfTest
             float deck = Physics.Raycast(new Vector3(2239, 100, -1745), Vector3.down, out var deckHit, 200, ~0, QueryTriggerInteraction.Ignore) ? deckHit.point.y : 15f;
             spot.y = deck + 1.5f;
             L.LogInfo($"[selftest] ship deck at y {deck:F1}{(deckHit.collider ? $" ('{deckHit.collider.name}')" : "")}");
-            DestroyWatch.Tracked = veh ? veh.gameObject : null;
+            Watch.Tracked = veh ? veh.gameObject : null;
             if (veh != null)
             {
                 var rb = veh.GetComponent<Rigidbody>();
@@ -296,39 +244,21 @@ namespace PAESelfTest
             // Control: with the mod's past-the-grid switch off, the game's own despawn must remove the same vehicle,
             // or the checks above prove nothing.
             if (!veh) yield break;
-            var active = AccessTools.Field(AccessTools.TypeByName("PlayableAreaExpansion.PastTheGrid"), "Active");
+            var active = AccessTools.Field(PaeType("PlayableAreaExpansion.PastTheGrid"), "Active");
             Check("control: found the mod's past-the-grid switch", active != null);
             if (active == null) yield break;
-            DestroyWatch.Despawned = false;
+            Watch.Despawned = false;
             active.SetValue(null, false);
             L.LogInfo("[selftest] control: past-the-grid switch off");
             for (int i = 0; i < 15 && veh; i++) yield return new WaitForSecondsRealtime(1f);
-            Check("control: the game despawns the vehicle once the switch is off", DestroyWatch.Despawned, veh ? $"still at {V(veh.transform.position)}" : "despawned");
+            Check("control: the game despawns the vehicle once the switch is off", Edition.Despawned(veh), (veh ? $"still at {V(veh.transform.position)}" : "despawned") + Edition.DespawnNote);
             active.SetValue(null, true);
         }
 
-        private void Finish()
-        {
-            L.LogInfo($"[selftest] RESULT {(_fail == 0 ? "PASS" : "FAIL")}: {_pass} passed, {_fail} failed");
-            if (_quit.Value) StartCoroutine(QuitSoon());
-        }
-
-        private IEnumerator QuitSoon()
-        {
-            yield return new WaitForSecondsRealtime(2f);
-            Application.Quit();
-        }
-
-        private void Check(string what, bool ok, string detail = "")
-        {
-            if (ok) _pass++; else _fail++;
-            L.Log(ok ? LogLevel.Info : LogLevel.Error, $"[selftest] {(ok ? "PASS" : "FAIL")} {what}{(detail.Length > 0 ? ": " + detail : "")}");
-        }
-
-        private void Near(string what, float actual, float expected, float tolerance = 0.5f) =>
+        private static void Near(string what, float actual, float expected, float tolerance = 0.5f) =>
             Check(what, Mathf.Abs(actual - expected) <= tolerance, $"{actual:F1} (expected {expected:F1})");
 
-        private void Ray(string what, Vector3 from, Vector3 dir, float dist, int mask, Func<RaycastHit, bool> ok)
+        private static void Ray(string what, Vector3 from, Vector3 dir, float dist, int mask, Func<RaycastHit, bool> ok)
         {
             if (Physics.Raycast(from, dir, out var hit, dist, mask, QueryTriggerInteraction.Ignore))
                 Check(what, ok(hit), $"hit '{Path(hit.collider.transform)}' layer {hit.collider.gameObject.layer} at {V(hit.point)}");
@@ -342,20 +272,12 @@ namespace PAESelfTest
         private static string Path(Transform t) => t.parent == null ? t.name : Path(t.parent) + "/" + t.name;
     }
 
-    // Logs what removes the tracked vehicle: the out-of-chunk despawn, or a direct destroy (water, crash).
-    [HarmonyPatch(typeof(WorldDynamicObject), "OnPreDestroy")]
-    internal static class DestroyWatch
+    // What removes the tracked vehicle: the out-of-chunk despawn (DestroyWatch, Steam only: Mono/Edition.Mono.cs), and these
+    // two (a direct destroy: water, crash).
+    internal static class Watch
     {
         internal static GameObject Tracked;
         internal static bool Despawned;
-        private static void Prefix(WorldDynamicObject __instance)
-        {
-            if (Tracked != null && (__instance.gameObject == Tracked || __instance.transform.IsChildOf(Tracked.transform)))
-            {
-                Despawned = true;
-                SelfTest.L.LogWarning($"[selftest] out-of-chunk despawn of '{Tracked.name}' at {Tracked.transform.position}, chunk {__instance.GetCurrentChunkPosition()}");
-            }
-        }
     }
 
     [HarmonyPatch(typeof(VanishComponent), nameof(VanishComponent.VanishAndDestroy), new[] { typeof(GameObject) })]
@@ -363,8 +285,8 @@ namespace PAESelfTest
     {
         private static void Prefix(GameObject gameObject)
         {
-            if (DestroyWatch.Tracked != null && gameObject == DestroyWatch.Tracked)
-                SelfTest.L.LogWarning($"[selftest] VanishAndDestroy on '{gameObject.name}' at {gameObject.transform.position} (the deep-water rule, among others)");
+            if (Watch.Tracked != null && gameObject == Watch.Tracked)
+                SelfTest.TestLog.LogWarning($"[selftest] VanishAndDestroy on '{gameObject.name}' at {gameObject.transform.position} (the deep-water rule, among others)");
         }
     }
 
@@ -373,8 +295,8 @@ namespace PAESelfTest
     {
         private static void Prefix(PlayerVehicle __instance)
         {
-            if (DestroyWatch.Tracked != null && __instance.gameObject == DestroyWatch.Tracked)
-                SelfTest.L.LogWarning($"[selftest] DestroyGameObject on '{__instance.name}' at {__instance.transform.position}: {new System.Diagnostics.StackTrace(1, false).ToString().Replace(System.Environment.NewLine, " | ")}");
+            if (Watch.Tracked != null && __instance.gameObject == Watch.Tracked)
+                SelfTest.TestLog.LogWarning($"[selftest] DestroyGameObject on '{__instance.name}' at {__instance.transform.position}: {new System.Diagnostics.StackTrace(1, false).ToString().Replace(System.Environment.NewLine, " | ")}");
         }
     }
 }

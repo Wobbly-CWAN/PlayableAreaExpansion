@@ -3,11 +3,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Reflection;
+using System.Runtime.CompilerServices;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using BepInEx;
-using HarmonyLib;
 using ModdingToolkit;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -18,7 +17,7 @@ namespace PlayableAreaExpansion
     // Off in every world until switched on in pause > Mods > This world. A bigger area applies at once; a smaller one
     // the next time the island loads, so nobody is left outside a wall that moved in.
     [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
-    [BepInDependency("cwan.moddingtoolkit", "0.4.0")]
+    [BepInDependency(ModdingToolkitPlugin.PluginGuid, MyPluginInfo.TOOLKIT_MIN)]
     [TestedGameVersions("1.0.0.3", "1.1.0.0", "1.2.0.0")]
     public class Plugin : ToolkitMod
     {
@@ -81,7 +80,7 @@ namespace PlayableAreaExpansion
                 if (peer != null) _channelPeers.Remove(peer.ConnectionId);
                 if (Net.IsAuthority) SyncHostBorder();
             };
-            GameInstance.onAssignedPlayerCharacter += _ => { if (Net.IsAuthority) SyncHostBorder(); };
+            Edition.OnAssignedPlayerCharacter(_ => { if (Net.IsAuthority) SyncHostBorder(); });
             Net.SessionChanged += () =>
             {
                 _channelPeers.Clear();
@@ -206,25 +205,21 @@ namespace PlayableAreaExpansion
             if (Mathf.Approximately(_crusherRange, range)) return;
             try
             {
-                var nc = AccessTools.TypeByName("NetworkCrusher");
-                if (nc == null) return;
-                foreach (var name in new[] { "xPosCrusher", "yPosCrusher", "zPosCrusher" })
-                {
-                    var f = nc.GetField(name, BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
-                    var crusher = f?.GetValue(null);
-                    if (crusher == null) continue;
-                    var setRange = crusher.GetType().GetMethod("SetRange", new[] { typeof(float), typeof(float) });
-                    if (setRange != null) setRange.Invoke(crusher, new object[] { -range, range });
-                    else
-                    {
-                        crusher.GetType().GetProperty("Min")?.SetValue(crusher, -range);
-                        crusher.GetType().GetProperty("Max")?.SetValue(crusher, range);
-                    }
-                }
+                SetCrusherRanges(range);
                 _crusherRange = range;
                 L.LogInfo($"Network position crusher range set to ±{range:F0} m.");
             }
             catch (Exception e) { L.LogError("Updating NetworkCrusher range failed: " + e); }
+        }
+
+        // The game's position crushers (private statics of HawkNetworking's NetworkCrusher), as plain C#: a build without
+        // them throws here, inside SetCrusherRange's try.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void SetCrusherRanges(float range)
+        {
+            NetworkCrusher.xPosCrusher.SetRange(-range, range);
+            NetworkCrusher.yPosCrusher.SetRange(-range, range);
+            NetworkCrusher.zPosCrusher.SetRange(-range, range);
         }
     }
 }

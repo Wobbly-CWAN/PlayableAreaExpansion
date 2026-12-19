@@ -18,7 +18,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using BepInEx;
-using BepInEx.Bootstrap;
 using BepInEx.Configuration;
 using HarmonyLib;
 using IngameDebugConsole;
@@ -30,7 +29,7 @@ using UnityEngine.SceneManagement;
 namespace PAENetTest
 {
     [BepInPlugin("cwan.playableareaexpansion.nettest", "PAE NetTest", "0.0.1")]
-    [BepInDependency("cwan.moddingtoolkit")]
+    [BepInDependency(ModdingToolkitPlugin.PluginGuid, MyPluginInfo.TOOLKIT_MIN)]
     // Soft: a machine without the mod still runs the test (pairings B and E), and a mod that failed to load shows as a FAIL.
     [BepInDependency("cwan.playableareaexpansion", BepInDependency.DependencyFlags.SoftDependency)]
     [ModNetwork(NetworkSide.Everyone)]
@@ -65,7 +64,7 @@ namespace PAENetTest
 
         // ================================================================== the mod, by name
 
-        private static BaseUnityPlugin Pae => Chainloader.PluginInfos.TryGetValue(PaeGuid, out var i) ? i.Instance : null;
+        private static object Pae => PluginInstance(PaeGuid);
         private static bool HasPae => Pae != null;
         private static object Fld(string name) { var p = Pae; return p == null ? null : AccessTools.Field(p.GetType(), name)?.GetValue(p); }
         private static WorldConfigFile PaeWorld => Fld("_world") as WorldConfigFile;
@@ -74,16 +73,19 @@ namespace PAENetTest
         private static WorldSetting<int> Height => Fld("_height") as WorldSetting<int>;
         private static WorldSetting<int> Distance => Fld("_distance") as WorldSetting<int>;
 
+        // The mod's own (managed) types, from its assembly: no scan of every assembly.
+        private static Type PaeType(string name) => Pae?.GetType().Assembly.GetType(name);
+
         private static float? BorderStatic(string prop)
         {
-            var t = AccessTools.TypeByName("PlayableAreaExpansion.Border");
+            var t = PaeType("PlayableAreaExpansion.Border");
             var p = t == null ? null : AccessTools.Property(t, prop);
             return p == null ? (float?)null : (float)p.GetValue(null, null);
         }
 
         private static bool PastTheGridActive()
         {
-            var t = AccessTools.TypeByName("PlayableAreaExpansion.PastTheGrid");
+            var t = PaeType("PlayableAreaExpansion.PastTheGrid");
             var f = t == null ? null : AccessTools.Field(t, "Active");
             return f != null && (bool)f.GetValue(null);
         }
@@ -128,7 +130,7 @@ namespace PAENetTest
         protected override void BeforeWorld()
         {
             if (_log == null) _log = new LogCapture();
-            Info($"PAE net test: role {NetRole.Value}, PAE here {(HasPae ? "yes" : "no")}, toolkit {Chainloader.PluginInfos["cwan.moddingtoolkit"].Metadata.Version}");
+            Info($"PAE net test: role {NetRole.Value}, PAE here {(HasPae ? "yes" : "no")}, toolkit {PluginVersion(ModdingToolkitPlugin.PluginGuid)}");
         }
 
         protected override IEnumerator WorldChecks() { yield break; }
@@ -140,7 +142,7 @@ namespace PAENetTest
         private static void PreMark() => AppDomain.CurrentDomain.SetData(PreFlag, "done");
 
         private static List<string> LoadedToolkitMods() =>
-            FourGuids.Where(g => Chainloader.PluginInfos.TryGetValue(g, out var i) && i.Instance is ToolkitMod).ToList();
+            FourGuids.Where(g => PluginInstance(g) is ToolkitMod).ToList();
 
         private static string Ids() => string.Join(",", Net.Players.Select(p => p.NetworkId).OrderBy(x => x));
 
@@ -441,7 +443,7 @@ namespace PAENetTest
 
         private IEnumerator Pa12()
         {
-            Check("PA-12 host: this host has the toolkit but not PAE", !HasPae && Chainloader.PluginInfos.ContainsKey("cwan.moddingtoolkit"));
+            Check("PA-12 host: this host has the toolkit but not PAE", !HasPae && PluginLoaded(ModdingToolkitPlugin.PluginGuid));
             yield return Step("pa12", "", 60f);
         }
 
