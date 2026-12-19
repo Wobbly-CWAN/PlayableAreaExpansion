@@ -137,15 +137,53 @@ namespace PlayableAreaExpansion
             var mf = t ? t.GetComponent<MeshFilter>() : null;
             var mr = t ? t.GetComponent<MeshRenderer>() : null;
             if (mf == null || mf.sharedMesh == null || mr == null) { Plugin.L.LogWarning("WorldBounds/Mesh not found; the force field stays where it was."); return; }
-            // Some builds (0.9.6.5) bake it into a combined static-batch mesh, which ignores its transform. That
-            // mesh isn't readable and no copy of the original is left, so it can't be redrawn either.
-            if (mr.isPartOfStaticBatch) { Plugin.L.LogWarning("The force field is baked into a static batch on this game build and can't be moved; it stays drawn at the old border."); return; }
+            if (mr.isPartOfStaticBatch)
+            {
+                t = Unbatched(root, t, mf, mr);
+                if (t == null) return;
+                mf = t.GetComponent<MeshFilter>();
+            }
             var lb = mf.sharedMesh.bounds;
             float minY = t.localPosition.y + (lb.center.y - lb.extents.y) * t.localScale.y;
             float dx = WMin(box["Right"], 0), dz = WMin(box["Forward"], 2), maxY = WMin(box["Top"], 1);
             var scale = new Vector3(dx / lb.extents.x, (maxY - minY) / (2f * lb.extents.y), dz / lb.extents.z);
             t.localScale = scale;
             t.localPosition = new Vector3(-lb.center.x * scale.x, (maxY + minY) / 2f - lb.center.y * scale.y, -lb.center.z * scale.z);
+        }
+
+        private const string CopyName = "PlayableAreaExpansion_ForceField";
+
+        // A static batch draws its renderers from a combined mesh and ignores their transforms. Game Pass batches the
+        // force field, but its MeshFilter still holds the original box ('WorldBounds', 24 vertices), so a renderer
+        // outside the batch can draw it: the copy made here is the one refitted, and the batched one is switched off.
+        // 0.9.6.5's filter holds the combined mesh itself, with no original left, so there it can't be redrawn.
+        private static Transform Unbatched(GameObject root, Transform orig, MeshFilter mf, MeshRenderer mr)
+        {
+            var made = root.transform.Find(CopyName);
+            if (made != null) return made;
+            var mesh = mf.sharedMesh;
+            if (mesh.name.StartsWith("Combined Mesh", StringComparison.Ordinal))
+            {
+                Plugin.L.LogWarning("The force field is baked into a static batch on this game build and can't be moved; it stays drawn at the old border.");
+                return null;
+            }
+            var go = new GameObject(CopyName) { layer = orig.gameObject.layer };
+            var t = go.transform;
+            t.SetParent(root.transform, false);
+            t.localPosition = orig.localPosition; t.localRotation = orig.localRotation; t.localScale = orig.localScale;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterials = mr.sharedMaterials;
+            r.shadowCastingMode = mr.shadowCastingMode;
+            r.receiveShadows = mr.receiveShadows;
+            r.lightProbeUsage = mr.lightProbeUsage;
+            r.reflectionProbeUsage = mr.reflectionProbeUsage;
+            r.sortingLayerID = mr.sortingLayerID;
+            r.sortingOrder = mr.sortingOrder;
+            r.renderingLayerMask = mr.renderingLayerMask;
+            mr.enabled = false;
+            Plugin.L.LogInfo($"The force field is in a static batch; drawing a copy of its mesh '{mesh.name}' ({mesh.vertexCount} vertices) instead.");
+            return t;
         }
     }
 }

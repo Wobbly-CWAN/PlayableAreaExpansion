@@ -163,6 +163,12 @@ namespace PAESelfTest
                 + $"root pos {V(wb.transform.position)} scale {V(wb.transform.lossyScale)}, renderer bounds {mesh.bounds.min}..{mesh.bounds.max}");
             Near("force field reaches x", mesh.bounds.max.x, 3000f, 5f);
             Near("force field reaches y", mesh.bounds.max.y, 1500f, 5f);
+            // As drawn: a camera that sees only the force field's layer looks at each edge from 20 m inside it. A renderer
+            // in a static batch is drawn where it was baked, whatever its transform and bounds say.
+            int atNew = Lit(new Vector3(0, 300, 2980), Vector3.forward, mesh.gameObject.layer);
+            int atOld = Lit(new Vector3(0, 300, 1475), Vector3.forward, mesh.gameObject.layer);
+            Check("force field drawn at the new wall", atNew > 0, $"{atNew} of 4096 pixels lit 20 m inside the new wall, {atOld} 20 m inside the old one");
+            Check("no force field drawn at the old wall", atOld == 0, $"{atOld} of 4096 pixels lit");
 
             const int border = 1 << 2;
             Ray("ceiling, from below", new Vector3(0, 1400, 0), Vector3.up, 200, border, h => Mathf.Abs(h.point.y - 1500) < 1 && h.collider.name == "Top");
@@ -264,6 +270,43 @@ namespace PAESelfTest
                 Check(what, ok(hit), $"hit '{Path(hit.collider.transform)}' layer {hit.collider.gameObject.layer} at {V(hit.point)}");
             else
                 Check(what, false, "no hit");
+        }
+
+        // Renders one 64x64 frame of a single layer, 40 m deep, onto black; returns how many pixels aren't black.
+        private static int Lit(Vector3 from, Vector3 dir, int layer)
+        {
+            var go = new GameObject("PAESelfTest_Probe");
+            var rt = new RenderTexture(64, 64, 24);
+            var tex = new Texture2D(64, 64, TextureFormat.RGBA32, false);
+            var prev = RenderTexture.active;
+            try
+            {
+                go.transform.position = from;
+                go.transform.rotation = Quaternion.LookRotation(dir);
+                var cam = go.AddComponent<Camera>();
+                cam.enabled = false;
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = new Color(0, 0, 0, 0);
+                cam.cullingMask = 1 << layer;
+                cam.nearClipPlane = 0.3f; cam.farClipPlane = 40f; cam.fieldOfView = 60f;
+                cam.targetTexture = rt;
+                cam.Render();
+                RenderTexture.active = rt;
+                tex.ReadPixels(new Rect(0, 0, 64, 64), 0, 0);
+                tex.Apply();
+                var px = tex.GetPixels32();
+                int lit = 0;
+                for (int i = 0; i < px.Length; i++) if (px[i].r > 4 || px[i].g > 4 || px[i].b > 4) lit++;
+                return lit;
+            }
+            finally
+            {
+                RenderTexture.active = prev;
+                UnityEngine.Object.Destroy(go);
+                rt.Release();
+                UnityEngine.Object.Destroy(rt);
+                UnityEngine.Object.Destroy(tex);
+            }
         }
 
         private static float WMin(BoxCollider b, int axis) => b.transform.position[axis] + (b.center[axis] - b.size[axis] / 2f) * b.transform.lossyScale[axis];
