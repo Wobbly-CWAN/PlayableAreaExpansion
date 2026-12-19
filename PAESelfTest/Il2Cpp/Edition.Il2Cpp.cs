@@ -1,7 +1,7 @@
 // Game Pass build of the self-test's edition-specific parts. Mono/Edition.Mono.cs has the same names for Steam.
-// The Game Pass build has WorldDynamicObject.UpdateDestroyWhenOutOfChunk and OnPreDestroy compiled into UpdateChunkPosition
-// (the interop lists no caller for either), so the mod patches UpdateChunkPosition there, and the despawn can't be watched
-// by a patch: the control check looks for the vehicle being gone instead.
+// The Game Pass build has WorldDynamicObject.UpdateDestroyWhenOutOfChunk compiled into UpdateChunkPosition (no native call to
+// it), so the mod patches UpdateChunkPosition there. OnPreDestroy is still a real call (its CallerCount(0) is wrong), but
+// the control check looks for the vehicle being gone instead.
 using UnityEngine;
 
 namespace PAESelfTest
