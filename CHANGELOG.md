@@ -2,7 +2,7 @@
 
 ## 1.2.0 (not released yet)
 
-- Needs ModdingToolkit 0.5.0 or later. Nothing changes in game on Steam.
+- Needs ModdingToolkit 0.4.8 or later. Nothing changes in game on Steam.
 - Also builds for PC Game Pass (BepInEx 6, IL2CPP), from the same source. Not released for Game Pass yet.
 
 ## 1.1.1
