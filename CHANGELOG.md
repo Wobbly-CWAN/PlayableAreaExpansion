@@ -1,9 +1,13 @@
 # Changelog
 
-## 1.2.0 (not released yet)
+## 1.2.0 (2026-12-23)
 
 - Needs ModdingToolkit 0.4.8 or later. Nothing changes in game on Steam.
-- Also builds for PC Game Pass (BepInEx 6, IL2CPP), from the same source. Not released for Game Pass yet.
+- Also builds for PC Game Pass (BepInEx 6, IL2CPP), from the same source. Not in the CWAN catalog for Game Pass yet.
+
+## 1.1.2
+
+- Online, the host's current border is sent to everyone who has the mod, so late joiners match it. When everyone connected has the mod and the area is large enough to need it, the network's position limit is widened to 12.5 km.
 
 ## 1.1.1
 
